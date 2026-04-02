@@ -3,14 +3,16 @@
 import { FormEvent, useState } from "react";
 
 type Retrieved = {
-  score: number;
-  sheet: string;
-  row_number: number;
+  score?: number;
+  source?: string;
+  sheet?: string;
+  row_number?: number;
   text: string;
 };
 
 export default function HomePage() {
   const [question, setQuestion] = useState("");
+  const [mode, setMode] = useState<"rag" | "md">("rag");
   const [answer, setAnswer] = useState("");
   const [retrieved, setRetrieved] = useState<Retrieved[]>([]);
   const [loading, setLoading] = useState(false);
@@ -29,7 +31,7 @@ export default function HomePage() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ question })
+        body: JSON.stringify({ question, mode })
       });
 
       const data = await res.json();
@@ -56,13 +58,35 @@ export default function HomePage() {
       }}
     >
       <h1 style={{ fontSize: 36, marginBottom: 8 }}>
-        OpenPages Dummy Policy RAG
+        OpenPages Policy Comparison
       </h1>
+
       <p style={{ color: "#b8c2d6", marginBottom: 28 }}>
-        Ask a question about the dummy policy workbook and inspect retrieved rows.
+        Compare RAG (vector retrieval) vs Markdown-based Memory (MD).
       </p>
 
       <form onSubmit={handleSubmit} style={{ marginBottom: 24 }}>
+        <label style={{ display: "block", marginBottom: 8, fontWeight: 700 }}>
+          Mode
+        </label>
+
+        <select
+          value={mode}
+          onChange={(e) => setMode(e.target.value as "rag" | "md")}
+          style={{
+            width: "100%",
+            padding: 12,
+            borderRadius: 12,
+            border: "1px solid #293247",
+            background: "#121933",
+            color: "#f4f7fb",
+            marginBottom: 16
+          }}
+        >
+          <option value="rag">RAG (Vector Retrieval)</option>
+          <option value="md">MD (Markdown Memory)</option>
+        </select>
+
         <textarea
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -78,6 +102,7 @@ export default function HomePage() {
             resize: "vertical"
           }}
         />
+
         <button
           type="submit"
           disabled={loading || !question.trim()}
@@ -121,7 +146,9 @@ export default function HomePage() {
           }}
         >
           <h2 style={{ marginTop: 0 }}>Answer</h2>
-          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{answer}</div>
+          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
+            {answer}
+          </div>
         </section>
       )}
 
@@ -134,21 +161,34 @@ export default function HomePage() {
             borderRadius: 16
           }}
         >
-          <h2 style={{ marginTop: 0 }}>Retrieved Chunks</h2>
+          <h2 style={{ marginTop: 0 }}>
+            {mode === "rag" ? "Retrieved Chunks" : "Markdown Context"}
+          </h2>
+
           {retrieved.map((item, index) => (
             <div
-              key={`${item.sheet}-${item.row_number}-${index}`}
+              key={index}
               style={{
                 padding: "14px 0",
                 borderTop: index === 0 ? "none" : "1px solid #24304f"
               }}
             >
+              {/* SOURCE DISPLAY */}
               <div style={{ fontWeight: 700, marginBottom: 6 }}>
-                {index + 1}. {item.sheet} — Row {item.row_number}
+                {index + 1}.{" "}
+                {item.source
+                  ? item.source
+                  : `${item.sheet} — Row ${item.row_number}`}
               </div>
-              <div style={{ color: "#9fb0cf", marginBottom: 6 }}>
-                Score: {item.score.toFixed(4)}
-              </div>
+
+              {/* SCORE ONLY FOR RAG */}
+              {typeof item.score === "number" && (
+                <div style={{ color: "#9fb0cf", marginBottom: 6 }}>
+                  Score: {item.score.toFixed(4)}
+                </div>
+              )}
+
+              {/* TEXT */}
               <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
                 {item.text}
               </div>
